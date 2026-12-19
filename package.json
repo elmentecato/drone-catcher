@@ -1,0 +1,53 @@
+{
+	"name": "drone-catcher",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "concurrently -k -n vite,worker -c cyan,magenta \"vite dev\" \"wrangler dev --port 8787\"",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p worker/tsconfig.json --noEmit",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"deploy": "vite build && wrangler deploy"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^5.20261217.1",
+		"@fontsource-variable/geist": "^5.3.1",
+		"@internationalized/date": "^3.12.4",
+		"@lucide/svelte": "^1.94.0",
+		"@sveltejs/adapter-static": "^4.0.1",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@tailwindcss/vite": "^4.3.5",
+		"bits-ui": "^2.24.2",
+		"cn": "^0.5.2",
+		"concurrently": "^10.1.0",
+		"mode-watcher": "^1.1.0",
+		"shadcn-svelte": "^1.8.2",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"svelte-sonner": "^1.2.3",
+		"tailwind-variants": "^3.3.1",
+		"tailwindcss": "^4.3.5",
+		"tw-animate-css": "^1.5.0",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8",
+		"wrangler": "^4.176.0"
+	},
+	"dependencies": {
+		"@fontsource/press-start-2p": "^5.3.1",
+		"@turf/boolean-point-in-polygon": "^7.5.1",
+		"@turf/helpers": "^7.5.1",
+		"maplibre-gl": "^6.23.0"
+	},
+	"allowScripts": {
+		"esbuild@0.28.2": true,
+		"workerd@1.20261216.1": true
+	}
+}

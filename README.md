@@ -1,0 +1,150 @@
+# SkyWatch
+
+A real-time **airspace-awareness dashboard**, built as a learning proof-of-concept. It shows live aircraft around Salt Lake City and simulated drones on a retro-arcade-styled map. When an airborne track enters a watch zone, it raises an alert that an operator can **Track**, **Acknowledge**, **Log**, **Dismiss** or **Flag for review**. Every connected viewer sees the same alerts and actions in real time.
+
+> **This is a simulation.** Aircraft positions come from public ADS-B broadcasts (the same data flight-tracking websites show). The drones are simulated. The app only *displays and logs* information. It doesn't control or affect any aircraft.
+
+## Why this project exists
+
+I built it for two reasons:
+
+1. **To learn** a modern real-time mapping frontend stack: SvelteKit, MapLibre/Mapbox, Cesium, browser video (WebRTC, HLS) and WebSockets.
+2. **To show** what that stack can do in an operator-console-style UI: live tracks, geofence alerts, operator actions and a shared event log.
+
+### Ground rules for the project
+
+- **Free tools and services only.** Anything that needs a paid license is swapped for a free alternative (see the table below).
+- **No backend to maintain.** The only server code is a tiny relay that runs on Cloudflare's free tier and is deployed together with the frontend in a single command.
+- **Quick and dirty.** It's a proof-of-concept, so there are no unit tests. It just has to work end to end for one realistic use case.
+- **A public URL.** It's deployed so anyone can open it in a browser.
+
+## Tech stack
+
+| Area | Technology | What it does here | License / cost |
+|---|---|---|---|
+| Frontend framework | **SvelteKit 3 + Svelte 5** (runes) | File-based routing and components. State lives in `.svelte.ts` classes using `$state` / `$derived`. Built as a static single-page app. | MIT, free |
+| Language | **TypeScript** | Shared types between the Worker and the UI (`src/lib/shared`) | Free |
+| Styling | **Tailwind CSS v4** | Utility classes plus theme variables for the arcade palette | MIT, free |
+| UI components | **shadcn-svelte** (built on Bits UI) and **Lucide** icons | Buttons, cards, badges, tabs and toasts. Components are copied into `src/lib/components/ui`, so they can be read and edited. | MIT, free |
+| Toasts | **svelte-sonner** | Pop-up notifications on zone entries | MIT, free |
+| 2D map | **MapLibre GL JS** | WebGL vector map. A GeoJSON source holds the tracks and a symbol layer draws the pixel sprites, rotated to each aircraft's heading. | BSD-3, free |
+| Map tiles | **OpenFreeMap** (OpenStreetMap data) | Vector base map, recoloured into an arcade style at runtime | Free, no API key |
+| Mapbox | **Mapbox GL JS** *(optional, not used by default)* | MapLibre began as a copy of Mapbox GL JS v1, so the code is nearly identical. Mapbox needs an account and an access token. | Proprietary, free tier |
+| Geospatial math | **Turf.js** | Point-in-polygon test for the watch zone | MIT, free |
+| 3D globe | **CesiumJS** *(planned)* | Aircraft at true altitude, the zone as a 3D volume, trails, a chase camera | Apache 2.0, free. Cesium ion terrain needs a free token. |
+| Video | **hls.js** and the browser's **WebRTC** API *(planned)* | HLS sample "camera feed", and a webcam-to-tab WebRTC demo | Apache 2.0 / built into browsers, free |
+| Real-time transport | **WebSockets** | The server pushes snapshots and alerts; clients send operator actions | Free |
+| Hosting and relay | **Cloudflare Workers**, static assets and a **Durable Object** | One Worker serves the built site and the `/ws` endpoint. A single Durable Object polls the data feed, detects zone entries, stores alerts and broadcasts to every viewer. | Free tier |
+| Fonts | **Press Start 2P** (pixel font), **Geist** | Arcade titles and numbers; Geist for readable body text | OFL, free |
+| Data | **[adsb.lol](https://adsb.lol) API** | Live ADS-B aircraft positions | Free, no key ([ODbL](https://opendatacommons.org/licenses/odbl/) data) |
+
+## Architecture
+
+```
+            every 15 s, only while someone is connected
+ adsb.lol  ◀──────────────────────────────────────┐
+ (ADS-B)                                           │
+                                       ┌───────────┴────────────┐
+                                       │  Cloudflare Worker     │
+ Browser ── GET /, /_app/* ──────────▶ │  · static assets       │
+    │                                  │  · /ws ──▶ Durable     │
+    └──── WebSocket /ws ◀────────────▶ │           Object       │
+          snapshot · alert ·           │   "TrackHub"           │
+          alert-update · init          │  · merges sim drones   │
+          ▶ action (track/ack/…)       │  · zone-entry detection│
+                                       │  · alerts in storage   │
+                                       └────────────────────────┘
+```
+
+- **Why a relay?** adsb.lol doesn't allow requests from browsers on other sites (it sends no CORS headers). It also allows only **500 requests per day**. The Durable Object makes **one** upstream request every 15 seconds for *all* viewers, and stops polling when nobody is connected.
+- **Fallback:** if the live feed fails or the daily quota is nearly used up, the relay switches to a **simulated** aircraft feed. The header then shows `SIMULATED` instead of `LIVE`.
+- **WebSocket Hibernation API:** connections stay open while the Durable Object sleeps between updates, so idle time costs nothing.
+- **Shared state:** an operator action (for example *Acknowledge*) goes to the Durable Object, which saves it and broadcasts an `alert-update`, so every open browser stays in sync.
+- **Messages:** server → client: `init`, `snapshot`, `alert`, `alert-update`. Client → server: `action`. They're defined in `src/lib/shared/types.ts`.
+
+## Project structure
+
+```
+worker/
+  index.ts          Worker entry: /ws → Durable Object, everything else → static assets
+  track-hub.ts      Durable Object: polling, zone-entry detection, alerts, broadcast
+  sim.ts            Simulated aircraft (fallback) and simulated drones
+src/lib/shared/     Code shared by the Worker and the UI (types, watch zone)
+src/lib/state/      Client state (Svelte 5 runes): connection, tracks, alerts, selection, event log
+src/lib/map/        Pixel-art sprites and the arcade map-style transform
+src/lib/components/ Map, status bar, alert list/cards, event log (+ shadcn-svelte ui/)
+src/routes/         The single dashboard page and layout
+wrangler.jsonc      Cloudflare config (assets, Durable Object binding, migrations)
+```
+
+## Running locally
+
+**Requirements:** Node.js 22 or newer, and npm.
+
+```bash
+npm install
+```
+
+Recent npm versions ask before running packages' install scripts. If `wrangler` or `vite` complain about missing binaries, allow the two that are needed:
+
+```bash
+npm install-scripts approve esbuild workerd && npm rebuild esbuild workerd
+```
+
+Start the app:
+
+```bash
+npm run dev
+```
+
+Then open http://localhost:5173.
+
+`npm run dev` starts two processes together:
+- **Vite** (port 5173) serves the SvelteKit app with hot reload.
+- **`wrangler dev`** (port 8787) runs the Worker and Durable Object locally. Vite forwards `/ws` to it, so the browser always connects to `/ws` on the same site, in development and in production.
+
+> **Use port 5173 while developing.** Port 8787 also serves the site, but from the last production build in `build/`, the way Cloudflare will. It doesn't pick up code changes until you run `npm run build` again.
+
+> **Mind the quota:** each open tab keeps the relay polling adsb.lol, which allows 500 requests per day. Close the tab or stop the server when you're done. If the quota runs out, the app keeps working with simulated data.
+
+### Other scripts
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Type-checks the app (svelte-check) and the Worker (`tsc`) |
+| `npm run build` | Builds the static site into `build/` |
+| `npm run deploy` | Builds, then deploys the site and the Worker to Cloudflare |
+
+## Deploying to Cloudflare (free)
+
+1. Create a free Cloudflare account.
+2. Log in from the terminal (this opens a browser):
+   ```bash
+   npx wrangler login
+   ```
+3. Deploy:
+   ```bash
+   npm run deploy
+   ```
+   Wrangler prints the public URL, `https://drone-catcher.<your-subdomain>.workers.dev`.
+
+The Durable Object uses SQLite-backed storage (`new_sqlite_classes` in `wrangler.jsonc`), which the free plan requires.
+
+## Roadmap
+
+- [x] SvelteKit scaffold with Tailwind and shadcn-svelte
+- [x] WebSocket relay on a Cloudflare Durable Object, with live ADS-B data and a simulated fallback
+- [x] MapLibre 2D map, watch zone, zone-entry alerts and operator actions shared between viewers
+- [x] Event log with CSV export
+- [x] Retro arcade restyle: thick blue panel borders, pixel font, original pixel sprites, recoloured base map, scanner minimap
+- [x] Simulated drones shown as saucer sprites, with their own zone alerts
+- [ ] CesiumJS 3D view: true altitude, a 3D zone volume, trails, a chase camera
+- [ ] Video: an HLS "camera feed" with hls.js, and a WebRTC webcam demo
+- [ ] Record and replay for demos when real traffic is quiet
+- [ ] Public deployment on Cloudflare
+
+## Credits
+
+- Aircraft data: [adsb.lol](https://adsb.lol) (ODbL).
+- Map data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenMapTiles](https://www.openmaptiles.org/), served by [OpenFreeMap](https://openfreemap.org).
+- Visual style: inspired by early-1980s arcade games. All sprites are original pixel art drawn for this project.

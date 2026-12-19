@@ -1,0 +1,220 @@
+@import 'tailwindcss';
+@import "tw-animate-css";
+@import "shadcn-svelte/tailwind.css";
+@import "@fontsource-variable/geist";
+/* Pixel font for titles/numbers/callsigns (OFL licensed). */
+@import "@fontsource/press-start-2p";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+	--background: oklch(1 0 0);
+	--foreground: oklch(0.145 0 0);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.145 0 0);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.145 0 0);
+	--primary: oklch(0.205 0 0);
+	--primary-foreground: oklch(0.985 0 0);
+	--secondary: oklch(0.97 0 0);
+	--secondary-foreground: oklch(0.205 0 0);
+	--muted: oklch(0.97 0 0);
+	--muted-foreground: oklch(0.556 0 0);
+	--accent: oklch(0.97 0 0);
+	--accent-foreground: oklch(0.205 0 0);
+	--destructive: oklch(0.577 0.245 27.325);
+	--border: oklch(0.922 0 0);
+	--input: oklch(0.922 0 0);
+	--ring: oklch(0.708 0 0);
+	--chart-1: oklch(0.87 0 0);
+	--chart-2: oklch(0.556 0 0);
+	--chart-3: oklch(0.439 0 0);
+	--chart-4: oklch(0.371 0 0);
+	--chart-5: oklch(0.269 0 0);
+	--radius: 0.625rem;
+	--sidebar: oklch(0.985 0 0);
+	--sidebar-foreground: oklch(0.145 0 0);
+	--sidebar-primary: oklch(0.205 0 0);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+	--sidebar-accent: oklch(0.97 0 0);
+	--sidebar-accent-foreground: oklch(0.205 0 0);
+	--sidebar-border: oklch(0.922 0 0);
+	--sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+	/* Arcade theme: pure black panels, blue borders and primary, square corners. */
+	--background: #000000;
+	--foreground: #f0f0f0;
+	--card: #000000;
+	--card-foreground: #f0f0f0;
+	--popover: #000000;
+	--popover-foreground: #f0f0f0;
+	--primary: #2541ff;
+	--primary-foreground: #f0f0f0;
+	--secondary: #000000;
+	--secondary-foreground: #a99bf0;
+	--muted: #0a0a14;
+	--muted-foreground: #a99bf0;
+	--accent: #16206b;
+	--accent-foreground: #f0f0f0;
+	--destructive: #f2dc4a;
+	--border: #2541ff;
+	--input: #2541ff;
+	--ring: #a99bf0;
+	--chart-1: #2541ff;
+	--chart-2: #5f9a5f;
+	--chart-3: #c23a7d;
+	--chart-4: #f2dc4a;
+	--chart-5: #ff5a1f;
+	--radius: 0;
+	--sidebar: #000000;
+	--sidebar-foreground: #f0f0f0;
+	--sidebar-primary: #2541ff;
+	--sidebar-primary-foreground: #f0f0f0;
+	--sidebar-accent: #16206b;
+	--sidebar-accent-foreground: #f0f0f0;
+	--sidebar-border: #2541ff;
+	--sidebar-ring: #a99bf0;
+}
+
+@theme inline {
+	--font-sans: 'Geist Variable', sans-serif;
+	/* Tailwind generates the `font-arcade` utility from this variable. */
+	--font-arcade: 'Press Start 2P', monospace;
+	--color-arcade-blue: #2541ff;
+	--color-arcade-lavender: #a99bf0;
+	--color-arcade-green: #5f9a5f;
+	--color-arcade-magenta: #c23a7d;
+	--color-arcade-yellow: #f2dc4a;
+	--color-arcade-orange: #ff5a1f;
+	--color-arcade-white: #f0f0f0;
+	--color-sidebar-ring: var(--sidebar-ring);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar: var(--sidebar);
+	--color-chart-5: var(--chart-5);
+	--color-chart-4: var(--chart-4);
+	--color-chart-3: var(--chart-3);
+	--color-chart-2: var(--chart-2);
+	--color-chart-1: var(--chart-1);
+	--color-ring: var(--ring);
+	--color-input: var(--input);
+	--color-border: var(--border);
+	--color-destructive: var(--destructive);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-accent: var(--accent);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-muted: var(--muted);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-secondary: var(--secondary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary: var(--primary);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-popover: var(--popover);
+	--color-card-foreground: var(--card-foreground);
+	--color-card: var(--card);
+	--color-foreground: var(--foreground);
+	--color-background: var(--background);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--radius-2xl: calc(var(--radius) * 1.8);
+	--radius-3xl: calc(var(--radius) * 2.2);
+	--radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply bg-background text-foreground;
+	}
+	html {
+		@apply font-sans;
+	}
+}
+
+
+/* --- Arcade details ------------------------------------------------------------------ */
+.sprite {
+	image-rendering: pixelated; /* keep the pixel art crisp when scaled in <img> */
+}
+
+/* Panels are separated by a 6px blue "bezel": a grid with gap-[6px] and a blue background. */
+.bezel {
+	background: var(--color-arcade-blue);
+	gap: 6px;
+}
+
+/* MapLibre popup + controls */
+.maplibregl-popup-content {
+	background: #000 !important;
+	color: var(--color-arcade-white);
+	border: 2px solid var(--color-arcade-blue);
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: 10px 28px 10px 10px !important;
+}
+.maplibregl-popup-tip {
+	display: none;
+}
+.maplibregl-popup-close-button {
+	color: var(--color-arcade-white);
+	border-radius: 0 !important;
+}
+.maplibregl-popup-close-button:hover {
+	background: var(--color-arcade-blue) !important;
+}
+.maplibregl-ctrl-group {
+	background: #000 !important;
+	border: 2px solid var(--color-arcade-blue);
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+.maplibregl-ctrl-group button + button {
+	border-top: 2px solid var(--color-arcade-blue) !important;
+}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+	filter: invert(1);
+}
+.maplibregl-ctrl-attrib {
+	background: #000 !important;
+	color: var(--color-arcade-lavender) !important;
+}
+.maplibregl-ctrl-attrib a {
+	color: var(--color-arcade-lavender) !important;
+}
+
+/* svelte-sonner toasts: black, 2px blue border, square, pixel title */
+[data-sonner-toaster] {
+	--border-radius: 0px;
+}
+[data-sonner-toast] {
+	border: 2px solid var(--color-arcade-blue) !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+[data-sonner-toast] [data-title] {
+	font-family: var(--font-arcade);
+	font-size: 10px;
+	text-transform: uppercase;
+	line-height: 1.5;
+}
+[data-sonner-toast] [data-button] {
+	border-radius: 0 !important;
+	background: var(--color-arcade-blue) !important;
+	color: var(--color-arcade-white) !important;
+}
+
+/* Scroll bars: square blue thumbs */
+[data-slot='scroll-area-thumb'] {
+	border-radius: 0 !important;
+	background: var(--color-arcade-blue) !important;
+}
