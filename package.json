@@ -10,7 +10,7 @@
 	"scripts": {
 		"dev": "concurrently -k -n vite,worker -c cyan,magenta \"vite dev\" \"wrangler dev --port 8787\"",
 		"build": "vite build",
-		"preview": "vite preview",
+		"preview": "vite build && wrangler dev --port 4173",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p worker/tsconfig.json --noEmit",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
