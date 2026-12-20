@@ -168,9 +168,34 @@
 .maplibregl-popup-close-button {
 	color: var(--color-arcade-white);
 	border-radius: 0 !important;
+	/* Bigger hit/hover box (was ~17px) that stays inside the popup's 2px border. */
+	top: 0;
+	right: 0;
+	width: 26px;
+	height: 26px;
+	font-size: 20px;
+	line-height: 26px;
+	padding: 0;
 }
 .maplibregl-popup-close-button:hover {
 	background: var(--color-arcade-blue) !important;
+}
+.maplibregl-popup-content {
+	padding-right: 34px !important;
+}
+
+/* Square arcade icon button (drawer close, full-screen toggle): blue box on hover, same as the popup's X. */
+.arcade-close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	color: var(--color-arcade-white);
+	cursor: pointer;
+}
+.arcade-close:hover {
+	background: var(--color-arcade-blue);
 }
 .maplibregl-ctrl-group {
 	background: #000 !important;
@@ -217,4 +242,35 @@
 [data-slot='scroll-area-thumb'] {
 	border-radius: 0 !important;
 	background: var(--color-arcade-blue) !important;
+}
+
+/* Leave room at the bottom-right of the map/globe for the full-screen button; attribution text sits left of it. */
+.maplibregl-ctrl-bottom-right {
+	right: 40px;
+}
+.cesium-viewer-bottom {
+	right: 40px !important;
+}
+
+/* 3D globe popup: same look as the MapLibre popup above. */
+.globe-popup {
+	background: #000;
+	color: var(--color-arcade-white);
+	border: 2px solid var(--color-arcade-blue);
+	padding: 10px 34px 10px 10px;
+	white-space: nowrap;
+	will-change: transform;
+}
+.globe-popup-close {
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: 26px;
+	height: 26px;
+	font-size: 20px;
+	line-height: 26px;
+	cursor: pointer;
+}
+.globe-popup-close:hover {
+	background: var(--color-arcade-blue);
 }

@@ -31,7 +31,7 @@ I built it for two reasons:
 | Map tiles | **OpenFreeMap** (OpenStreetMap data) | Vector base map, recoloured into an arcade style at runtime | Free, no API key |
 | Mapbox | **Mapbox GL JS** *(optional, not used by default)* | MapLibre began as a copy of Mapbox GL JS v1, so the code is nearly identical. Mapbox needs an account and an access token. | Proprietary, free tier |
 | Geospatial math | **Turf.js** | Point-in-polygon test for the watch zone | MIT, free |
-| 3D globe | **CesiumJS** *(planned)* | Aircraft at true altitude, the zone as a 3D volume, trails, a chase camera | Apache 2.0, free. Cesium ion terrain needs a free token. |
+| 3D globe | **CesiumJS** | Lazy-loaded 3D view (toggle "3D GLOBE"): aircraft and drones at true altitude with drop lines, the zone as an extruded 3D volume, 2-minute trails, smooth motion between updates, and a chase camera. Uses OpenStreetMap tiles on a flat globe by default; real terrain with an optional free Cesium ion token. | Apache 2.0, free. Terrain needs a free ion token. |
 | Video | **hls.js** and the browser's **WebRTC** API *(planned)* | HLS sample "camera feed", and a webcam-to-tab WebRTC demo | Apache 2.0 / built into browsers, free |
 | Real-time transport | **WebSockets** | The server pushes snapshots and alerts; clients send operator actions | Free |
 | Hosting and relay | **Cloudflare Workers**, static assets and a **Durable Object** | One Worker serves the built site and the `/ws` endpoint. A single Durable Object polls the data feed, detects zone entries, stores alerts and broadcasts to every viewer. | Free tier |
@@ -99,6 +99,14 @@ npm run dev
 
 Then open http://localhost:5173.
 
+**Optional: real 3D terrain.** The 3D globe works with no setup (flat globe, OpenStreetMap tiles). To see real mountains, get a free token at [cesium.com/ion](https://cesium.com/ion/) (create an account, then *Access Tokens*), and put it in a `.env.local` file in the project root:
+
+```bash
+VITE_CESIUM_ION_TOKEN=your-token-here
+```
+
+Restart `npm run dev` afterwards. The token ends up in the built JavaScript, so use a token restricted to your site if you deploy publicly.
+
 `npm run dev` starts two processes together:
 - **Vite** (port 5173) serves the SvelteKit app with hot reload.
 - **`wrangler dev`** (port 8787) runs the Worker and Durable Object locally. Vite forwards `/ws` to it, so the browser always connects to `/ws` on the same site, in development and in production.
@@ -138,7 +146,7 @@ The Durable Object uses SQLite-backed storage (`new_sqlite_classes` in `wrangler
 - [x] Event log with CSV export
 - [x] Retro arcade restyle: thick blue panel borders, pixel font, original pixel sprites, recoloured base map, scanner minimap
 - [x] Simulated drones shown as saucer sprites, with their own zone alerts
-- [ ] CesiumJS 3D view: true altitude, a 3D zone volume, trails, a chase camera
+- [x] CesiumJS 3D view: true altitude, a 3D zone volume, trails, a chase camera
 - [ ] Video: an HLS "camera feed" with hls.js, and a WebRTC webcam demo
 - [ ] Record and replay for demos when real traffic is quiet
 - [ ] Public deployment on Cloudflare
@@ -147,4 +155,5 @@ The Durable Object uses SQLite-backed storage (`new_sqlite_classes` in `wrangler
 
 - Aircraft data: [adsb.lol](https://adsb.lol) (ODbL).
 - Map data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenMapTiles](https://www.openmaptiles.org/), served by [OpenFreeMap](https://openfreemap.org).
+- 3D globe: [CesiumJS](https://cesium.com/platform/cesiumjs/) (Apache 2.0). Base imagery: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, tiles from tile.openstreetmap.org (see the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/); fine for demos, not heavy traffic). Optional terrain: Cesium ion.
 - Visual style: inspired by early-1980s arcade games. All sprites are original pixel art drawn for this project.

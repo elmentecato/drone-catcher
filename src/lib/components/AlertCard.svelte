@@ -11,6 +11,7 @@
 	import type { Alert, AlertStatus } from '#lib/shared/types.js';
 	import { act } from '#lib/state/hub.js';
 	import { selection } from '#lib/state/selection.svelte.js';
+	import { ui } from '#lib/state/ui.svelte.js';
 
 	let { alert }: { alert: Alert } = $props();
 
@@ -32,7 +33,7 @@
 
 <Card.Root
 	class="cursor-pointer gap-2 py-3 ring-2 ring-arcade-blue {dismissed ? 'opacity-50' : ''} {selected ? 'ring-arcade-white' : ''}"
-	onclick={() => selection.select(alert.trackId)}
+	onclick={() => { selection.select(alert.trackId); ui.panel = null; }}
 >
 	<Card.Header class="px-3">
 		<Card.Title class="flex items-center justify-between gap-2">
@@ -49,7 +50,7 @@
 	</Card.Header>
 	<Card.Content class="flex flex-wrap gap-1 px-3">
 		<!-- stopPropagation: clicking a button shouldn't also trigger the card's select handler -->
-		<Button size="xs" variant="outline" onclick={(e) => { e.stopPropagation(); act(alert, 'track'); }}><Crosshair /> Track</Button>
+		<Button size="xs" variant="outline" onclick={(e) => { e.stopPropagation(); act(alert, 'track'); ui.panel = null; }}><Crosshair /> Track</Button>
 		<Button size="xs" variant="outline" onclick={(e) => { e.stopPropagation(); act(alert, 'acknowledge'); }}><Check /> Acknowledge</Button>
 		<Button size="xs" variant="outline" onclick={(e) => { e.stopPropagation(); act(alert, 'log'); }}><NotebookPen /> Log</Button>
 		<Button size="xs" variant="outline" onclick={(e) => { e.stopPropagation(); act(alert, 'dismiss'); }}><X /> Dismiss</Button>

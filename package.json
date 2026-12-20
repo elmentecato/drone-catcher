@@ -38,12 +38,14 @@
 		"tw-animate-css": "^1.5.0",
 		"typescript": "^6.0.3",
 		"vite": "^8.3.8",
+		"vite-plugin-static-copy": "^4.1.1",
 		"wrangler": "^4.176.0"
 	},
 	"dependencies": {
 		"@fontsource/press-start-2p": "^5.3.1",
 		"@turf/boolean-point-in-polygon": "^7.5.1",
 		"@turf/helpers": "^7.5.1",
+		"cesium": "^1.148.1",
 		"maplibre-gl": "^6.23.0"
 	},
 	"allowScripts": {
