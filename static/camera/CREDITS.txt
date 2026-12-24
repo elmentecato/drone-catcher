@@ -1,0 +1,15 @@
+Sample "camera feed" footage
+============================
+"Tree covered mountains" (item 1762), free stock video from Mixkit.
+Source: https://mixkit.co/free-stock-video/tree-covered-mountains-1762/
+License: Mixkit Free Video License (free for commercial and non-commercial use, no attribution
+required; the clip may not be redistributed or sold on its own): https://mixkit.co/license/#videoFree
+
+Converted from the 1280x720 MP4 into HLS (360p + 720p renditions, 4 s segments) with:
+
+ffmpeg -i mixkit-1762-720.mp4 \
+  -filter_complex "[0:v]split=2[a][b];[a]scale=-2:360[v360];[b]scale=-2:720[v720]" \
+  -map "[v360]" -map "[v720]" -c:v libx264 -preset veryfast -profile:v main -g 48 -keyint_min 48 -sc_threshold 0 \
+  -b:v:0 600k -maxrate:v:0 700k -bufsize:v:0 1200k -b:v:1 2500k -maxrate:v:1 2800k -bufsize:v:1 5000k -an \
+  -f hls -hls_time 4 -hls_playlist_type vod -hls_segment_filename "static/camera/v%v_%03d.ts" \
+  -master_pl_name master.m3u8 -var_stream_map "v:0 v:1" "static/camera/v%v.m3u8"

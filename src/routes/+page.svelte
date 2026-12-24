@@ -9,6 +9,7 @@
 	import GlobeView from '#lib/components/GlobeView.svelte';
 	import MapView from '#lib/components/MapView.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
+	import { prefetchGlobe } from '#lib/map/prefetch-globe.js';
 	import { startHub, stopHub } from '#lib/state/hub.js';
 	import { ui } from '#lib/state/ui.svelte.js';
 
@@ -28,6 +29,9 @@
 		if (saved === '2d' || saved === '3d') view = saved;
 		const stopViewport = ui.watchViewport();
 		startHub();
+		// Desktop only: phones and tablets skip the ~1 MB download until someone opens the globe.
+		// (When the saved view is already 3D, GlobeView loads Cesium itself.)
+		if (!ui.small && view === '2d') prefetchGlobe();
 		return () => {
 			stopViewport();
 			stopHub();
