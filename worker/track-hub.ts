@@ -100,7 +100,11 @@ export class TrackHub extends DurableObject {
 	async alarm(): Promise<void> {
 		// Nobody watching (no sockets, or every tab hidden): don't poll. This protects the 500
 		// requests/day upstream quota. ensureAlarm() restarts polling when a tab becomes visible.
-		if (!this.hasVisibleViewer()) return;
+		if (!this.hasVisibleViewer()) {
+			console.log(`[hub] paused: ${this.ctx.getWebSockets().length} viewer(s), none visible`);
+			return;
+		}
+		console.log('[hub] polling adsb.lol');
 
 		const fetched = await this.fetchTracks();
 		const source = fetched.source;

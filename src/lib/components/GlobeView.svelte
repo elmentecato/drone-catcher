@@ -377,6 +377,10 @@
 
 <div class="relative size-full overflow-hidden">
 	<div bind:this={container} class="size-full"></div>
+	<!-- Shown while Cesium (a large script) downloads and the viewer starts. -->
+	{#if !ready}
+		<div class="absolute inset-0 z-20 flex items-center justify-center bg-black font-arcade text-[9px] text-arcade-lavender">LOADING GLOBE…</div>
+	{/if}
 	{#if popupTrack}
 		<!-- Same look as the 2D map's popup (see .globe-popup in layout.css). Text is rendered by Svelte, so feed data can't inject markup. -->
 		<div bind:this={popupEl} class="globe-popup absolute top-0 left-0 z-10" style="visibility: hidden">
