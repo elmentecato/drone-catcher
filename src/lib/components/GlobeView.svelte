@@ -24,6 +24,7 @@
 		kind: Track['kind'];
 		inZone: boolean;
 		ground: boolean;
+		last?: CesiumNS.Cartesian3; // newest known position: shown when the samples are too old to extrapolate
 	}
 
 	let container: HTMLDivElement;
@@ -31,6 +32,7 @@
 	let viewer: CesiumNS.Viewer | undefined;
 	const entries = new Map<string, Entry>();
 	let ready = $state(false);
+	let holdTimer: ReturnType<typeof setInterval> | undefined;
 
 	// Popup: an HTML overlay (not a Cesium object) pinned above the picked entity every frame.
 	let popupId = $state<string | null>(null);
@@ -63,6 +65,7 @@
 		})();
 		return () => {
 			destroyed = true;
+			clearInterval(holdTimer);
 			entries.clear();
 			ready = false;
 			if (viewer && !viewer.isDestroyed()) viewer.destroy();
@@ -152,6 +155,21 @@
 			// Centered above the sprite, 18px clear of it.
 			popupEl.style.transform = `translate(${Math.round(px.x)}px, ${Math.round(px.y)}px) translate(-50%, calc(-100% - 18px))`;
 		});
+
+		// Stale-data guard: a sampled position becomes undefined (the track vanishes) once its newest sample is
+		// older than the 45 s extrapolation window. That happens when data stalls, the tab was hidden (polling
+		// pauses), or the snapshot came from the server's cache. Add a "hold here" sample so the track stays
+		// at its last known position, as on the 2D map, until fresh data arrives.
+		holdTimer = setInterval(() => {
+			const now = Date.now();
+			for (const entry of entries.values()) {
+				const newest = entry.times[entry.times.length - 1];
+				if (entry.last && newest !== undefined && now - newest > 40_000) {
+					entry.pos.addSample(c.JulianDate.fromDate(new Date(now)), entry.last);
+					entry.times.push(now);
+				}
+			}
+		}, 5_000);
 
 		ready = true;
 	}
@@ -308,6 +326,7 @@
 	function addSample(c: Cesium, entry: Entry, t: Track, at: number) {
 		const p = c.Cartesian3.fromDegrees(t.lon, t.lat, heightOf(t));
 		entry.pos.addSample(c.JulianDate.fromDate(new Date(at)), p);
+		entry.last = p;
 		entry.times.push(at);
 		// Bound memory: keep only the newest MAX_SAMPLES samples.
 		while (entry.times.length > MAX_SAMPLES) {

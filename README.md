@@ -1,12 +1,10 @@
 # SkyWatch
 
-A real-time **airspace-awareness dashboard**, built as a learning proof-of-concept. It shows live aircraft around Salt Lake City and simulated drones on a retro-arcade-styled map. When an airborne track enters a watch zone, it raises an alert that an operator can **Track**, **Acknowledge**, **Log**, **Dismiss** or **Flag for review**. Every connected viewer sees the same alerts and actions in real time.
+A real-time **airspace-awareness dashboard**, built as a proof-of-concept. It shows live aircraft around Salt Lake City and simulated drones on a retro-arcade-styled map (I shamelessly borrowed the look and feel from Defender, the arcade game). When an airborne track enters a watch zone, it raises an alert that an operator can **Track**, **Acknowledge**, **Log**, **Dismiss** or **Flag for review**. Every connected viewer sees the same alerts and actions in real time.
 
 > **This is a simulation.** Aircraft positions come from public ADS-B broadcasts (the same data flight-tracking websites show). The drones are simulated. The app only *displays and logs* information. It doesn't control or affect any aircraft.
 
 ## Why this project exists
-
-I built it for two reasons:
 
 1. **To learn** a modern real-time mapping frontend stack: SvelteKit, MapLibre/Mapbox, Cesium, browser video (WebRTC, HLS) and WebSockets.
 2. **To show** what that stack can do in an operator-console-style UI: live tracks, geofence alerts, operator actions and a shared event log.
@@ -14,9 +12,7 @@ I built it for two reasons:
 ### Ground rules for the project
 
 - **Free tools and services only.** Anything that needs a paid license is swapped for a free alternative (see the table below).
-- **No backend to maintain.** The only server code is a tiny relay that runs on Cloudflare's free tier and is deployed together with the frontend in a single command.
-- **Quick and dirty.** It's a proof-of-concept, so there are no unit tests. It just has to work end to end for one realistic use case.
-- **A public URL.** It's deployed so anyone can open it in a browser.
+- **The only server code** is a tiny relay that runs on Cloudflare's free tier and is deployed together with the frontend in a single command.
 
 ## Tech stack
 
@@ -156,4 +152,4 @@ The Durable Object uses SQLite-backed storage (`new_sqlite_classes` in `wrangler
 - Aircraft data: [adsb.lol](https://adsb.lol) (ODbL).
 - Map data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenMapTiles](https://www.openmaptiles.org/), served by [OpenFreeMap](https://openfreemap.org).
 - 3D globe: [CesiumJS](https://cesium.com/platform/cesiumjs/) (Apache 2.0). Base imagery: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, tiles from tile.openstreetmap.org (see the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/); fine for demos, not heavy traffic). Optional terrain: Cesium ion.
-- Visual style: inspired by early-1980s arcade games. All sprites are original pixel art drawn for this project.
+- Visual style: inspired by early-1980s Defender arcade game. All sprites are original pixel art drawn for this project.
