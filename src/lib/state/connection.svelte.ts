@@ -18,10 +18,17 @@ class Connection {
 	start(onMessage: (msg: ServerMessage) => void) {
 		this.onMessage = onMessage;
 		this.stopped = false;
+		document.addEventListener('visibilitychange', this.onVisibility);
 		this.open();
 	}
 
+	// Tell the server when this tab is hidden/shown: it pauses upstream polling while every viewer is hidden.
+	private onVisibility = () => {
+		this.send({ type: 'visibility', visible: !document.hidden });
+	};
+
 	stop() {
+		document.removeEventListener('visibilitychange', this.onVisibility);
 		this.stopped = true;
 		clearTimeout(this.timer);
 		this.ws?.close();
@@ -38,7 +45,9 @@ class Connection {
 	private open() {
 		this.status = 'connecting';
 		const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-		const ws = new WebSocket(`${proto}://${location.host}/ws`);
+		// A tab that connects while hidden says so up front (?hidden=1), so the server never polls for it.
+		const hidden = document.hidden ? '?hidden=1' : '';
+		const ws = new WebSocket(`${proto}://${location.host}/ws${hidden}`);
 		this.ws = ws;
 		ws.onopen = () => {
 			this.attempt = 0;

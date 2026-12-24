@@ -48,7 +48,10 @@ export type ServerMessage =
 	| { type: 'alert'; alert: Alert }
 	| { type: 'alert-update'; alert: Alert };
 
-export type ClientMessage = { type: 'action'; alertId: string; action: AlertAction };
+export type ClientMessage =
+	| { type: 'action'; alertId: string; action: AlertAction }
+	// Sent when the browser tab is hidden/shown, so the server can stop polling for nobody's eyes.
+	| { type: 'visibility'; visible: boolean };
 
 export const ACTION_STATUS: Record<AlertAction, AlertStatus> = {
 	track: 'tracking',

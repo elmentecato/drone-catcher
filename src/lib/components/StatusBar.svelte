@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Badge } from '#lib/components/ui/badge/index.js';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { connection } from '#lib/state/connection.svelte.js';
 	import { tracks } from '#lib/state/tracks.svelte.js';
 	import { alerts } from '#lib/state/alerts.svelte.js';
@@ -20,6 +21,12 @@
 		['camera', 'CAM']
 	];
 
+	// Arcade-styled tooltip: black box, blue border, square corners.
+	const tipClass = 'flex-col items-start gap-1 rounded-none border-2 border-arcade-blue bg-black px-3 py-2 text-arcade-white';
+
+	// Text shown for each connection state (the state names themselves stay open/connecting/closed).
+	const statusLabel = { open: 'connected', connecting: 'connecting', closed: 'disconnected' } as const;
+
 	const statusStyle = {
 		open: 'bg-arcade-green text-black',
 		connecting: 'bg-arcade-yellow text-black',
@@ -29,16 +36,38 @@
 	const time = $derived(tracks.lastUpdate ? new Date(tracks.lastUpdate).toLocaleTimeString() : '--');
 </script>
 
+<Tooltip.Provider delayDuration={150}>
 <header class="flex flex-wrap items-center gap-x-3 gap-y-2 bg-background px-2 py-2 lg:gap-5 lg:px-4 {ui.compact ? '' : 'lg:flex-nowrap'}">
 	<div class="flex flex-col gap-2">
 		<!-- font-arcade = the pixel font (Press Start 2P) -->
 		<h1 class="font-arcade text-sm tracking-wider lg:text-xl text-arcade-white">SKYWATCH</h1>
 		<div class="flex gap-2">
-			<Badge class="font-arcade rounded-none text-[8px] uppercase {statusStyle[connection.status]}">{connection.status}</Badge>
+			<Badge class="font-arcade rounded-none text-[8px] uppercase {statusStyle[connection.status]}">{statusLabel[connection.status]}</Badge>
+			<!-- Source badge with an explanatory tooltip (hover, or keyboard focus). -->
 			{#if tracks.source === 'live'}
-				<Badge class="font-arcade rounded-none bg-arcade-blue text-[8px] text-arcade-white">LIVE · ADSB.LOL</Badge>
+				<Tooltip.Root>
+					<Tooltip.Trigger tabindex={0}>
+						{#snippet child({ props })}
+							<Badge {...props} class="font-arcade cursor-help rounded-none bg-arcade-blue text-[8px] text-arcade-white">LIVE · ADSB.LOL</Badge>
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content collisionPadding={8} class={tipClass} arrowClasses="bg-arcade-blue fill-arcade-blue">
+						<b class="font-arcade text-[8px]">LIVE DATA</b>
+						Aircraft positions are real, from adsb.lol: a free, community-run network of ADS-B receivers (the signal planes broadcast with their GPS position, altitude and speed). Refreshed every 15 s while this page is open. Drones are always simulated.
+					</Tooltip.Content>
+				</Tooltip.Root>
 			{:else if tracks.source === 'simulated'}
-				<Badge class="font-arcade rounded-none bg-arcade-lavender text-[8px] text-black">SIMULATED</Badge>
+				<Tooltip.Root>
+					<Tooltip.Trigger tabindex={0}>
+						{#snippet child({ props })}
+							<Badge {...props} class="font-arcade cursor-help rounded-none bg-arcade-lavender text-[8px] text-black">SIMULATED</Badge>
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content collisionPadding={8} class={tipClass} arrowClasses="bg-arcade-blue fill-arcade-blue">
+						<b class="font-arcade text-[8px]">SIMULATED DATA</b>
+						These aircraft are made up, not real. The live feed (adsb.lol) is unavailable: either it is down or unreachable, or the free daily request limit (500 per day) has almost been used up. The app switches back to live data automatically once the feed recovers. Drones are always simulated.
+					</Tooltip.Content>
+				</Tooltip.Root>
 			{/if}
 		</div>
 	</div>
@@ -81,3 +110,4 @@
 		</nav>
 	{/if}
 </header>
+</Tooltip.Provider>

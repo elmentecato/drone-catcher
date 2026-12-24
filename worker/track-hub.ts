@@ -61,14 +61,11 @@ export class TrackHub extends DurableObject {
 		const pair = new WebSocketPair();
 		const [client, server] = Object.values(pair);
 		this.ctx.acceptWebSocket(server);
+		// Per-socket flag that survives hibernation: a tab that connects while hidden says so in the URL.
+		server.serializeAttachment({ hidden: new URL(request.url).searchParams.get('hidden') === '1' });
 
 		this.send(server, { type: 'init', alerts: this.alerts, snapshot: this.snapshot });
-
-		// Alarms are the Durable Object's timer: a persisted, one-shot wake-up. We only
-		// schedule one if none is pending, and the alarm handler re-arms itself while viewers exist.
-		if ((await this.ctx.storage.getAlarm()) === null) {
-			await this.ctx.storage.setAlarm(Date.now() + 100);
-		}
+		await this.ensureAlarm();
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
@@ -78,6 +75,12 @@ export class TrackHub extends DurableObject {
 		try {
 			msg = JSON.parse(raw);
 		} catch {
+			return;
+		}
+		// A tab was hidden/shown. Poll only while at least one viewer can actually see the page.
+		if (msg?.type === 'visibility') {
+			ws.serializeAttachment({ hidden: !msg.visible });
+			if (msg.visible) await this.ensureAlarm();
 			return;
 		}
 		if (msg?.type !== 'action' || !(msg.action in ACTION_STATUS)) return;
@@ -95,8 +98,9 @@ export class TrackHub extends DurableObject {
 	}
 
 	async alarm(): Promise<void> {
-		// Nobody watching: don't poll (protects the 500 requests/day upstream quota).
-		if (this.ctx.getWebSockets().length === 0) return;
+		// Nobody watching (no sockets, or every tab hidden): don't poll. This protects the 500
+		// requests/day upstream quota. ensureAlarm() restarts polling when a tab becomes visible.
+		if (!this.hasVisibleViewer()) return;
 
 		const fetched = await this.fetchTracks();
 		const source = fetched.source;
@@ -111,9 +115,26 @@ export class TrackHub extends DurableObject {
 		this.broadcast({ type: 'snapshot', ...this.snapshot });
 		await this.detectZoneEntries(tracks, stale);
 
-		if (this.ctx.getWebSockets().length > 0) {
+		if (this.hasVisibleViewer()) {
 			await this.ctx.storage.setAlarm(now + POLL_MS);
 		}
+	}
+
+	/** True if any connected tab is visible (a socket with no flag counts as visible). */
+	private hasVisibleViewer(): boolean {
+		return this.ctx.getWebSockets().some((ws) => !(ws.deserializeAttachment() as { hidden?: boolean } | null)?.hidden);
+	}
+
+	/**
+	 * Alarms are the Durable Object's timer: a persisted, one-shot wake-up. Schedule one only if a
+	 * visible viewer exists and none is pending. It never fires sooner than POLL_MS after the last
+	 * snapshot, so flipping tabs back and forth can't be used to burn the quota.
+	 */
+	private async ensureAlarm(): Promise<void> {
+		if (!this.hasVisibleViewer()) return;
+		if ((await this.ctx.storage.getAlarm()) !== null) return;
+		const earliest = this.snapshot ? this.snapshot.ts + POLL_MS : 0;
+		await this.ctx.storage.setAlarm(Math.max(Date.now() + 100, earliest));
 	}
 
 	private async fetchTracks(): Promise<{ tracks: Track[]; source: DataSource }> {
