@@ -1,3 +1,4 @@
+import { areaFromParams } from '../src/lib/shared/area';
 import { TrackHub } from './track-hub';
 
 export { TrackHub };
@@ -16,9 +17,11 @@ export default {
 			if (request.headers.get('Upgrade') !== 'websocket') {
 				return new Response('Expected WebSocket upgrade', { status: 426 });
 			}
-			// Durable Object = a single-instance stateful object. Every viewer is routed to the
-			// same one ("global"), so all browsers share one poller and one set of alerts.
-			const stub = env.HUB.get(env.HUB.idFromName('global'));
+			// Durable Object = a single-instance stateful object. Viewers of the same area are routed to the
+			// same one, so they share one poller and one set of alerts. The default area (SLC) keeps its
+			// original object, "global"; any other area (?lat=..&lon=..) gets its own, named by its center.
+			const area = areaFromParams(url.searchParams);
+			const stub = env.HUB.get(env.HUB.idFromName(area.isDefault ? 'global' : `area:${area.key}`));
 			return stub.fetch(request);
 		}
 

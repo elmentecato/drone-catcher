@@ -1,29 +1,20 @@
-import booleanPointInPolygon from '@turf/boolean-point-in-polygon';
-import { point, polygon } from '@turf/helpers';
+import { areaFromParams, isInArea, isTrackInArea } from './area';
 
-// GeoJSON coordinates are [lon, lat]. Slightly irregular box over the KSLC approach corridor.
-const ring: [number, number][] = [
-	[-112.05, 40.72],
-	[-111.99, 40.7],
-	[-111.94, 40.74],
-	[-111.93, 40.83],
-	[-111.97, 40.9],
-	[-112.03, 40.88],
-	[-112.06, 40.8],
-	[-112.05, 40.72]
-];
+// The area this browser page is showing, chosen by the page address (?lat=..&lon=..; none = Salt Lake City).
+// Changing the area reloads the page with a new address, so this is fixed for the page's lifetime and the
+// rest of the app can keep importing plain constants. (The Worker does not use this file: each Durable Object
+// builds its own area, see worker/track-hub.ts.)
+export const area = areaFromParams(new URLSearchParams((globalThis as { location?: { search: string } }).location?.search ?? ''));
 
-export const ZONE_NAME = 'Zone A – SLC Approach';
-
-export const zoneFeature = polygon([ring], { name: ZONE_NAME });
+export const ZONE_NAME = area.zoneName;
+export const zoneFeature = area.zone;
+export const CENTER = { lat: area.lat, lon: area.lon, radiusNm: area.radiusNm };
 
 export function isInZone(lat: number, lon: number): boolean {
-	return booleanPointInPolygon(point([lon, lat]), zoneFeature);
+	return isInArea(area, lat, lon);
 }
-
-export const CENTER = { lat: 40.7608, lon: -111.891, radiusNm: 40 };
 
 /** The rule the server alerts on: airborne (not reporting "ground") and inside the zone. */
 export function isTrackInZone(t: { lat: number; lon: number; altFt: number | null }): boolean {
-	return t.altFt !== null && isInZone(t.lat, t.lon);
+	return isTrackInArea(area, t);
 }

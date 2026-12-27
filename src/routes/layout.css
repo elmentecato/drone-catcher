@@ -274,3 +274,8 @@
 .globe-popup-close:hover {
 	background: var(--color-arcade-blue);
 }
+
+/* While choosing a new watch area, the map and globe show a crosshair instead of the pan hand. */
+.picking-area canvas {
+	cursor: crosshair !important;
+}

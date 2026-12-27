@@ -1,4 +1,17 @@
+import { DEFAULT_AREA, type Area } from '../src/lib/shared/area';
 import type { Track } from '../src/lib/shared/types';
+
+// All coordinates below are written around Salt Lake City's watch zone (DEFAULT_AREA.zoneCenter).
+// shift() moves a point so the same pattern is arranged around any other area's zone center,
+// keeping ground distances (a degree of longitude is shorter the further from the equator).
+function shift(area: Area, lat: number, lon: number): [number, number] {
+	const ref = DEFAULT_AREA.zoneCenter;
+	const scale = Math.cos((ref.lat * Math.PI) / 180) / Math.cos((area.zoneCenter.lat * Math.PI) / 180);
+	return [area.zoneCenter.lat + (lat - ref.lat), area.zoneCenter.lon + (lon - ref.lon) * scale];
+}
+function lonScale(area: Area): number {
+	return Math.cos((DEFAULT_AREA.zoneCenter.lat * Math.PI) / 180) / Math.cos((area.zoneCenter.lat * Math.PI) / 180);
+}
 
 // Synthetic traffic used when the live API is unavailable or near its rate limit.
 // Position is a pure function of time: each aircraft ping-pongs along a fixed segment,
@@ -30,8 +43,9 @@ const LEGS: Leg[] = [
 
 const PERIOD_MS = 240_000; // one leg end-to-end in ~4 min (visually obvious, not physically exact)
 
-export function simulatedTracks(now: number): Track[] {
-	return LEGS.map((leg, i) => {
+export function simulatedTracks(now: number, area: Area = DEFAULT_AREA): Track[] {
+	return LEGS.map((legBase, i) => {
+		const leg = { ...legBase, from: shift(area, ...legBase.from), to: shift(area, ...legBase.to) };
 		// Triangle wave 0..1..0, phase-shifted per aircraft.
 		const phase = ((now / PERIOD_MS + i * 0.173) % 2 + 2) % 2;
 		const forward = phase < 1;
@@ -88,9 +102,12 @@ function dronePos(d: DroneCurve, tSec: number): [number, number] {
 	return [d.cLat + d.aLat * Math.sin(d.wLat * tSec + d.pLat), d.cLon + d.aLon * Math.sin(d.wLon * tSec + d.pLon)];
 }
 
-export function simulatedDrones(now: number): Track[] {
+export function simulatedDrones(now: number, area: Area = DEFAULT_AREA): Track[] {
 	const t = now / 1000;
-	return DRONES.map((d, i) => {
+	const k = lonScale(area);
+	return DRONES.map((base, i) => {
+		const [cLat, cLon] = shift(area, base.cLat, base.cLon);
+		const d = { ...base, cLat, cLon, aLon: base.aLon * k };
 		const [lat, lon] = dronePos(d, t);
 		// Heading = direction of motion, from a position a moment ahead.
 		const [lat2, lon2] = dronePos(d, t + 1);

@@ -94,20 +94,25 @@
 			<span class="font-arcade text-[9px] lg:text-xs text-arcade-white">{time}</span>
 		</div>
 	</div>
-	<!-- The zoomed-out minimap is dropped on small screens. -->
-	<div class="hidden lg:block"><Scanner /></div>
-	<!-- Compact mode (small screen or map full-screen): tabs that open the other panels in the drawer. -->
-	{#if ui.compact}
-		<nav class="ml-auto flex gap-1" aria-label="Panels">
-			{#each tabs as [id, label] (id)}
-				<button
-					type="button"
-					aria-pressed={ui.panel === id}
-					class="border-2 border-primary px-2 py-1.5 font-arcade text-[8px] {ui.panel === id ? 'bg-primary text-primary-foreground' : 'bg-black text-arcade-lavender hover:bg-accent'}"
-					onclick={() => ui.togglePanel(id)}
-				>{label}{id === 'alerts' && alerts.list.length ? ` ${alerts.list.length}` : ''}</button>
-			{/each}
-		</nav>
-	{/if}
+	<!-- Right-hand column: the minimap with the panel tabs right under it, both right-aligned.
+	     On large screens the counters' own ml-auto pushes this column to the right edge; on small
+	     screens the column wraps to its own row and aligns itself right (max-lg:ml-auto). -->
+	<div class="flex flex-col items-end gap-2 max-lg:ml-auto">
+		<!-- The zoomed-out minimap is dropped on small screens. -->
+		<div class="hidden lg:block"><Scanner /></div>
+		<!-- Compact mode (small screen or map full-screen): tabs that open the other panels in the drawer. -->
+		{#if ui.compact}
+			<nav class="flex gap-1" aria-label="Panels">
+				{#each tabs as [id, label] (id)}
+					<button
+						type="button"
+						aria-pressed={ui.panel === id}
+						class="border-2 border-primary px-2 py-1.5 font-arcade text-[8px] {ui.panel === id ? 'bg-primary text-primary-foreground' : 'bg-black text-arcade-lavender hover:bg-accent'}"
+						onclick={() => ui.togglePanel(id)}
+					>{label}{id === 'alerts' && alerts.list.length ? ` ${alerts.list.length}` : ''}</button>
+				{/each}
+			</nav>
+		{/if}
+	</div>
 </header>
 </Tooltip.Provider>

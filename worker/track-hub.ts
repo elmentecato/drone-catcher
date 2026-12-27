@@ -8,14 +8,15 @@ import type {
 	Snapshot,
 	Track
 } from '../src/lib/shared/types';
-import { CENTER, isTrackInZone } from '../src/lib/shared/zone';
+import { DEFAULT_AREA, makeArea, areaFromParams, isTrackInArea, type Area } from '../src/lib/shared/area';
 import { simulatedDrones, simulatedTracks } from './sim';
 
 const POLL_MS = 15_000;
 const MAX_ALERTS = 50;
 const MIN_RATE_REMAINING = 20;
 const STALE_MS = 2 * 60_000;
-const API = `https://api.adsb.lol/v2/point/${CENTER.lat}/${CENTER.lon}/${CENTER.radiusNm}`;
+// adsb.lol returns only aircraft within `radiusNm` of the point (max 250 nm): no worldwide feed.
+const apiUrl = (a: Area) => `https://api.adsb.lol/v2/point/${a.lat}/${a.lon}/${a.radiusNm}`;
 
 interface AdsbAircraft {
 	hex: string;
@@ -43,6 +44,8 @@ export class TrackHub extends DurableObject {
 	private alerts: Alert[] = [];
 	private inZone = new Set<string>();
 	private snapshot: Snapshot | null = null;
+	// This room's watch area. One Durable Object per area: "global" is the SLC default, others are keyed by their center.
+	private area: Area = DEFAULT_AREA;
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
 		super(ctx, env);
@@ -51,12 +54,21 @@ export class TrackHub extends DurableObject {
 			this.alerts = (await ctx.storage.get<Alert[]>('alerts')) ?? [];
 			this.inZone = new Set((await ctx.storage.get<string[]>('inZone')) ?? []);
 			this.snapshot = (await ctx.storage.get<Snapshot>('snapshot')) ?? null;
+			const savedArea = await ctx.storage.get<{ lat: number; lon: number }>('area');
+			if (savedArea) this.area = makeArea(savedArea.lat, savedArea.lon);
 		});
 	}
 
 	async fetch(request: Request): Promise<Response> {
 		if (request.headers.get('Upgrade') !== 'websocket') {
 			return new Response('Expected WebSocket', { status: 426 });
+		}
+		// The first connection tells this room which area it is (the Worker routes by the same lat/lon).
+		// It is saved so alarms, which have no request, still know it after the object restarts.
+		const requested = areaFromParams(new URL(request.url).searchParams);
+		if (requested.key !== this.area.key) {
+			this.area = requested;
+			await this.ctx.storage.put('area', { lat: requested.lat, lon: requested.lon });
 		}
 		const pair = new WebSocketPair();
 		const [client, server] = Object.values(pair);
@@ -104,12 +116,12 @@ export class TrackHub extends DurableObject {
 			console.log(`[hub] paused: ${this.ctx.getWebSockets().length} viewer(s), none visible`);
 			return;
 		}
-		console.log('[hub] polling adsb.lol');
+		console.log(`[hub] polling adsb.lol (${this.area.place})`);
 
 		const fetched = await this.fetchTracks();
 		const source = fetched.source;
 		// Simulated drones are merged into every snapshot, whatever the aircraft source is.
-		const tracks = [...fetched.tracks, ...simulatedDrones(Date.now())];
+		const tracks = [...fetched.tracks, ...simulatedDrones(Date.now(), this.area)];
 		const now = Date.now();
 		// If the last snapshot is old (nobody was watching), the in-zone set is stale: re-seed
 		// it silently so aircraft that were already inside don't all raise alerts at once.
@@ -143,7 +155,7 @@ export class TrackHub extends DurableObject {
 
 	private async fetchTracks(): Promise<{ tracks: Track[]; source: DataSource }> {
 		try {
-			const res = await fetch(API, { headers: { 'User-Agent': 'skywatch-poc' } });
+			const res = await fetch(apiUrl(this.area), { headers: { 'User-Agent': 'skywatch-poc' } });
 			const remaining = Number(res.headers.get('x-ratelimit-remaining') ?? Infinity);
 			if (!res.ok || remaining < MIN_RATE_REMAINING) throw new Error(`upstream ${res.status}`);
 			const data = (await res.json()) as { ac?: AdsbAircraft[]; now?: number };
@@ -168,7 +180,7 @@ export class TrackHub extends DurableObject {
 			return { tracks, source: 'live' };
 		} catch (err) {
 			console.warn('live feed unavailable, using simulation:', err);
-			return { tracks: simulatedTracks(Date.now()), source: 'simulated' };
+			return { tracks: simulatedTracks(Date.now(), this.area), source: 'simulated' };
 		}
 	}
 
@@ -176,7 +188,7 @@ export class TrackHub extends DurableObject {
 		const nowInside = new Set<string>();
 		for (const t of tracks) {
 			// Only airborne aircraft count (altFt is null when the aircraft reports "ground").
-			if (!isTrackInZone(t)) continue;
+			if (!isTrackInArea(this.area, t)) continue;
 			nowInside.add(t.id);
 			if (seedOnly || this.inZone.has(t.id)) continue;
 			const alert: Alert = {

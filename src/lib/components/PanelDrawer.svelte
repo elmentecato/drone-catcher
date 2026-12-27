@@ -12,7 +12,7 @@
 
 <!-- Slide-in drawer built on bits-ui's Dialog (the primitive behind shadcn's Sheet).
      No overlay and non-blocking outside clicks: the header tabs and the map stay usable
-     "below" the drawer, which covers 80% of the width. -->
+     "below" the drawer, which covers 80% of the width on small screens, a fixed 600px on desktop. -->
 <Dialog.Root open={ui.panel !== null} onOpenChange={(o) => !o && (ui.panel = null)}>
 	<Dialog.Portal>
 		<Dialog.Content
@@ -20,7 +20,7 @@
 			trapFocus={false}
 			preventScroll={false}
 			style="top: {top}px"
-			class="fixed right-0 bottom-0 z-50 w-[80vw] border-l-[6px] border-arcade-blue bg-background text-foreground
+			class="fixed right-0 bottom-0 z-50 w-[80vw] lg:w-[600px] lg:max-w-[80vw] border-l-[6px] border-arcade-blue bg-background text-foreground
 				data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right
 				[&_.panel-head]:pr-12"
 		>

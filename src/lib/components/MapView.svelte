@@ -12,6 +12,8 @@
 	import { addSprites, droneVariant, spriteDataUrl, spriteFor } from '#lib/map/sprites.js';
 	import { loadArcadeStyle } from '#lib/map/arcade-style.js';
 	import { CENTER, ZONE_NAME, isTrackInZone, zoneFeature } from '#lib/shared/zone.js';
+	import { goToArea } from '#lib/map/set-area.js';
+	import { ui } from '#lib/state/ui.svelte.js';
 
 	let container: HTMLDivElement;
 	let map: maplibregl.Map | undefined;
@@ -153,9 +155,15 @@
 
 			m.on('click', 'tracks', (e) => {
 				const id = e.features?.[0]?.properties?.id as string | undefined;
-				if (!id) return;
+				if (!id || ui.pickingArea) return; // while choosing an area, a click is never a track selection
 				selection.selectedTrackId = id;
 				showPopup(id);
+			});
+			// "SET AREA" mode: the next click anywhere on the map chooses the new area's center.
+			m.on('click', (e) => {
+				if (!ui.pickingArea) return;
+				ui.pickingArea = false;
+				goToArea(e.lngLat.lat, e.lngLat.lng);
 			});
 			m.on('mouseenter', 'tracks', () => (m.getCanvas().style.cursor = 'pointer'));
 			m.on('mouseleave', 'tracks', () => (m.getCanvas().style.cursor = ''));
