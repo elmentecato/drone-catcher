@@ -28,7 +28,7 @@ A real-time **airspace-awareness dashboard**, built as a proof-of-concept. It sh
 | Mapbox | **Mapbox GL JS** *(optional, not used by default)* | MapLibre began as a copy of Mapbox GL JS v1, so the code is nearly identical. Mapbox needs an account and an access token. | Proprietary, free tier |
 | Geospatial math | **Turf.js** | Point-in-polygon test for the watch zone | MIT, free |
 | 3D globe | **CesiumJS** | Lazy-loaded 3D view (toggle "3D GLOBE"): aircraft and drones at true altitude with drop lines, the zone as an extruded 3D volume, 2-minute trails, smooth motion between updates, and a chase camera. Uses OpenStreetMap tiles on a flat globe by default; real terrain with an optional free Cesium ion token. | Apache 2.0, free. Terrain needs a free ion token. |
-| Video | **hls.js** and the browser's **WebRTC** API *(planned)* | HLS sample "camera feed", and a webcam-to-tab WebRTC demo | Apache 2.0 / built into browsers, free |
+| Video | **hls.js** (HLS camera feed), and the browser's **WebRTC** API *(planned)* | Selecting a track opens a "camera" in the Camera panel: a sample clip of real aerial footage, converted to HLS (360p and 720p) and played with hls.js (native playback in Safari), with a HUD showing the track's live altitude, heading and speed. Next: a webcam-to-tab WebRTC demo | Apache 2.0 / built into browsers, free |
 | Real-time transport | **WebSockets** | The server pushes snapshots and alerts; clients send operator actions | Free |
 | Hosting and relay | **Cloudflare Workers**, static assets and a **Durable Object** | One Worker serves the built site and the `/ws` endpoint. A single Durable Object polls the data feed, detects zone entries, stores alerts and broadcasts to every viewer. | Free tier |
 | Fonts | **Press Start 2P** (pixel font), **Geist** | Arcade titles and numbers; Geist for readable body text | OFL, free |
@@ -103,6 +103,8 @@ VITE_CESIUM_ION_TOKEN=your-token-here
 
 Restart `npm run dev` afterwards. The token ends up in the built JavaScript, so use a token restricted to your site if you deploy publicly.
 
+**Optional: a different camera stream.** The Camera panel plays the sample clip in `static/camera/` (made with ffmpeg; the command is in `static/camera/CREDITS.txt`). To use your own `.m3u8` URL (it must allow cross-origin requests), set `VITE_HLS_URL=https://example.com/stream.m3u8` in `.env.local`.
+
 `npm run dev` starts two processes together:
 - **Vite** (port 5173) serves the SvelteKit app with hot reload.
 - **`wrangler dev`** (port 8787) runs the Worker and Durable Object locally. Vite forwards `/ws` to it, so the browser always connects to `/ws` on the same site, in development and in production.
@@ -143,7 +145,8 @@ The Durable Object uses SQLite-backed storage (`new_sqlite_classes` in `wrangler
 - [x] Retro arcade restyle: thick blue panel borders, pixel font, original pixel sprites, recoloured base map, scanner minimap
 - [x] Simulated drones shown as saucer sprites, with their own zone alerts
 - [x] CesiumJS 3D view: true altitude, a 3D zone volume, trails, a chase camera
-- [ ] Video: an HLS "camera feed" with hls.js, and a WebRTC webcam demo
+- [x] HLS "camera feed" with hls.js in the Camera panel (a looping sample clip of real aerial footage, labelled SAMPLE FEED; it isn't a real aircraft camera)
+- [ ] WebRTC webcam-to-tab demo
 - [ ] Record and replay for demos when real traffic is quiet
 - [ ] Public deployment on Cloudflare
 
@@ -151,5 +154,6 @@ The Durable Object uses SQLite-backed storage (`new_sqlite_classes` in `wrangler
 
 - Aircraft data: [adsb.lol](https://adsb.lol) (ODbL).
 - Map data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenMapTiles](https://www.openmaptiles.org/), served by [OpenFreeMap](https://openfreemap.org).
+- Camera feed footage: "Tree covered mountains" from [Mixkit](https://mixkit.co/free-stock-video/tree-covered-mountains-1762/) (Mixkit Free Video License).
 - 3D globe: [CesiumJS](https://cesium.com/platform/cesiumjs/) (Apache 2.0). Base imagery: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, tiles from tile.openstreetmap.org (see the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/); fine for demos, not heavy traffic). Optional terrain: Cesium ion.
 - Visual style: inspired by early-1980s Defender arcade game. All sprites are original pixel art drawn for this project.
