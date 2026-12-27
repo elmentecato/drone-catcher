@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import AlertList from '#lib/components/AlertList.svelte';
+	import AreaPicker from '#lib/components/AreaPicker.svelte';
 	import CameraPanel from '#lib/components/CameraPanel.svelte';
 	import EventLog from '#lib/components/EventLog.svelte';
 	import PanelDrawer from '#lib/components/PanelDrawer.svelte';
@@ -44,7 +45,7 @@
 <div class="bezel grid h-dvh {ui.compact ? 'grid-rows-[auto_1fr]' : 'grid-rows-[auto_1fr_auto]'} p-[6px] text-foreground">
 	<div bind:clientHeight={headerH}><StatusBar /></div>
 	<div class="bezel grid min-h-0 {ui.compact ? 'grid-cols-1' : 'grid-cols-[1fr_360px]'}">
-		<main class="relative min-h-0 bg-background">
+		<main class="relative min-h-0 bg-background {ui.pickingArea ? 'picking-area' : ''}">
 			<!-- Only one view is mounted at a time to save GPU and memory. Selection/follow state is shared. -->
 			{#if view === '2d'}<MapView />{:else}<GlobeView />{/if}
 			<!-- Top-right: clear of MapLibre's zoom buttons (top-left) and attributions (bottom). -->
@@ -58,6 +59,7 @@
 					>
 				{/each}
 			</div>
+			<AreaPicker />
 			{#if !ui.small}
 				<!-- Bottom-right, on the same row as the attribution text (which is shifted left to make room, see layout.css). Hidden on small screens, where compact mode is automatic. -->
 				<button

@@ -9,6 +9,7 @@ class UiState {
 	small = $state(false);
 	fullscreen = $state(false);
 	panel = $state<PanelId | null>(null); // which drawer panel is open (only one at a time)
+	pickingArea = $state(false); // true while the next map/globe click chooses a new watch-area center
 
 	get compact() {
 		return this.small || this.fullscreen;

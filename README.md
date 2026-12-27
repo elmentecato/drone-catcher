@@ -30,7 +30,7 @@ A real-time **airspace-awareness dashboard**, built as a proof-of-concept. It sh
 | 3D globe | **CesiumJS** | Lazy-loaded 3D view (toggle "3D GLOBE"): aircraft and drones at true altitude with drop lines, the zone as an extruded 3D volume, 2-minute trails, smooth motion between updates, and a chase camera. Uses OpenStreetMap tiles on a flat globe by default; real terrain with an optional free Cesium ion token. | Apache 2.0, free. Terrain needs a free ion token. |
 | Video | **hls.js** (HLS camera feed), and the browser's **WebRTC** API *(planned)* | Selecting a track opens a "camera" in the Camera panel: a sample clip of real aerial footage, converted to HLS (360p and 720p) and played with hls.js (native playback in Safari), with a HUD showing the track's live altitude, heading and speed. Next: a webcam-to-tab WebRTC demo | Apache 2.0 / built into browsers, free |
 | Real-time transport | **WebSockets** | The server pushes snapshots and alerts; clients send operator actions | Free |
-| Hosting and relay | **Cloudflare Workers**, static assets and a **Durable Object** | One Worker serves the built site and the `/ws` endpoint. A single Durable Object polls the data feed, detects zone entries, stores alerts and broadcasts to every viewer. | Free tier |
+| Hosting and relay | **Cloudflare Workers**, static assets and a **Durable Object** | One Worker serves the built site and the `/ws` endpoint. One Durable Object per watch area polls the data feed, detects zone entries, stores alerts and broadcasts to every viewer. | Free tier |
 | Fonts | **Press Start 2P** (pixel font), **Geist** | Arcade titles and numbers; Geist for readable body text | OFL, free |
 | Data | **[adsb.lol](https://adsb.lol) API** | Live ADS-B aircraft positions | Free, no key ([ODbL](https://opendatacommons.org/licenses/odbl/) data) |
 
@@ -52,7 +52,8 @@ A real-time **airspace-awareness dashboard**, built as a proof-of-concept. It sh
                                        └────────────────────────┘
 ```
 
-- **Why a relay?** adsb.lol doesn't allow requests from browsers on other sites (it sends no CORS headers). It also allows only **500 requests per day**. The Durable Object makes **one** upstream request every 15 seconds for *all* viewers, and stops polling when nobody is connected.
+- **Why a relay?** adsb.lol doesn't allow requests from browsers on other sites (it sends no CORS headers). It also allows only **500 requests per day**. The Durable Object makes **one** upstream request every 15 seconds for *all* viewers of an area, and stops polling when nobody is watching it.
+- **Watch areas:** the default is Salt Lake City. The **AREA** button (top right of the map) switches to a preset city or to any point you click, by reloading the page with `?lat=..&lon=..`. Each area is its own Durable Object with its own alerts, and the link can be shared (**COPY LINK**). adsb.lol is asked only for aircraft within a circle around that point (40 nm for SLC, 25 nm for custom areas), never for the whole world. Each area being watched at the same time uses its own share of the 500 requests/day, so a public deployment with many areas open at once can reach the limit sooner; the app then falls back to simulated traffic.
 - **Fallback:** if the live feed fails or the daily quota is nearly used up, the relay switches to a **simulated** aircraft feed. The header then shows `SIMULATED` instead of `LIVE`.
 - **WebSocket Hibernation API:** connections stay open while the Durable Object sleeps between updates, so idle time costs nothing.
 - **Shared state:** an operator action (for example *Acknowledge*) goes to the Durable Object, which saves it and broadcasts an `alert-update`, so every open browser stays in sync.
@@ -144,6 +145,7 @@ The Durable Object uses SQLite-backed storage (`new_sqlite_classes` in `wrangler
 - [x] Event log with CSV export
 - [x] Retro arcade restyle: thick blue panel borders, pixel font, original pixel sprites, recoloured base map, scanner minimap
 - [x] Simulated drones shown as saucer sprites, with their own zone alerts
+- [x] Pick another watch area (presets or click the map), shareable by link
 - [x] CesiumJS 3D view: true altitude, a 3D zone volume, trails, a chase camera
 - [x] HLS "camera feed" with hls.js in the Camera panel (a looping sample clip of real aerial footage, labelled SAMPLE FEED; it isn't a real aircraft camera)
 - [ ] WebRTC webcam-to-tab demo

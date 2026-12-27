@@ -1,4 +1,5 @@
 import type { ClientMessage, ServerMessage } from '#lib/shared/types.js';
+import { area } from '#lib/shared/zone.js';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'closed';
 
@@ -45,9 +46,16 @@ class Connection {
 	private open() {
 		this.status = 'connecting';
 		const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-		// A tab that connects while hidden says so up front (?hidden=1), so the server never polls for it.
-		const hidden = document.hidden ? '?hidden=1' : '';
-		const ws = new WebSocket(`${proto}://${location.host}/ws${hidden}`);
+		// The URL carries the watch area (the Worker picks the Durable Object for it) and, for a tab that
+		// connects while hidden, ?hidden=1 so the server never polls for it.
+		const q = new URLSearchParams();
+		if (!area.isDefault) {
+			q.set('lat', area.lat.toFixed(2));
+			q.set('lon', area.lon.toFixed(2));
+		}
+		if (document.hidden) q.set('hidden', '1');
+		const qs = q.toString();
+		const ws = new WebSocket(`${proto}://${location.host}/ws${qs ? `?${qs}` : ''}`);
 		this.ws = ws;
 		ws.onopen = () => {
 			this.attempt = 0;

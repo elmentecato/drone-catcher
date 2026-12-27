@@ -4,7 +4,9 @@
 	import { tracks } from '#lib/state/tracks.svelte.js';
 	import { selection } from '#lib/state/selection.svelte.js';
 	import { spriteDataUrl, spriteFor } from '#lib/map/sprites.js';
-	import { CENTER, ZONE_NAME, isTrackInZone, zoneFeature } from '#lib/shared/zone.js';
+	import { CENTER, ZONE_NAME, area, isTrackInZone, zoneFeature } from '#lib/shared/zone.js';
+	import { goToArea } from '#lib/map/set-area.js';
+	import { ui } from '#lib/state/ui.svelte.js';
 	import type { Track } from '#lib/shared/types.js';
 
 	type Cesium = typeof CesiumNS;
@@ -126,13 +128,23 @@
 
 		// Initial camera: look at the zone from the south-west (heading 45 = looking north-east),
 		// tilted down 35 degrees, 25 km away. lookAt() locks the camera to a point, so release it after.
-		const target = c.Cartesian3.fromDegrees(-111.995, 40.8, 1500);
+		const target = c.Cartesian3.fromDegrees(area.zoneCenter.lon, area.zoneCenter.lat, 1500);
 		v.camera.lookAt(target, new c.HeadingPitchRange(c.Math.toRadians(45), c.Math.toRadians(-35), 25_000));
 		v.camera.lookAtTransform(c.Matrix4.IDENTITY);
 
 		// Remove Cesium's default double-click-to-track; clicks select a track like the 2D map.
 		v.screenSpaceEventHandler.removeInputAction(c.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
 		v.screenSpaceEventHandler.setInputAction((e: { position: CesiumNS.Cartesian2 }) => {
+			// "SET AREA" mode: the click chooses the new area's center instead of selecting a track.
+			if (ui.pickingArea) {
+				const hit = v.camera.pickEllipsoid(e.position, v.scene.globe.ellipsoid);
+				if (hit) {
+					const g = c.Cartographic.fromCartesian(hit);
+					ui.pickingArea = false;
+					goToArea(c.Math.toDegrees(g.latitude), c.Math.toDegrees(g.longitude));
+				}
+				return;
+			}
 			const picked = v.scene.pick(e.position);
 			const id = picked?.id instanceof c.Entity ? picked.id.id : undefined;
 			if (id && entries.has(id)) {
