@@ -42,8 +42,24 @@ export interface Snapshot {
 	ts: number;
 }
 
+// --- WebRTC signaling (webcam demo). The server never looks inside `data`: it only forwards it. ---
+// "watch" = a viewer asks the broadcaster for the video; the rest is the standard offer/answer/ICE exchange.
+export interface IceCandidateInit {
+	candidate: string;
+	sdpMid?: string | null;
+	sdpMLineIndex?: number | null;
+}
+export type RtcSignal =
+	| { kind: 'watch' }
+	| { kind: 'offer'; sdp: string }
+	| { kind: 'answer'; sdp: string }
+	| { kind: 'ice'; candidate: IceCandidateInit };
+
 export type ServerMessage =
-	| { type: 'init'; alerts: Alert[]; snapshot: Snapshot | null }
+	// peerId = this socket's id in the room; broadcasterId = who is sharing a webcam right now (null = nobody).
+	| { type: 'init'; alerts: Alert[]; snapshot: Snapshot | null; peerId: string; broadcasterId: string | null }
+	| { type: 'rtc-broadcaster'; id: string | null }
+	| { type: 'rtc-signal'; from: string; data: RtcSignal }
 	| ({ type: 'snapshot' } & Snapshot)
 	| { type: 'alert'; alert: Alert }
 	| { type: 'alert-update'; alert: Alert };
@@ -51,7 +67,10 @@ export type ServerMessage =
 export type ClientMessage =
 	| { type: 'action'; alertId: string; action: AlertAction }
 	// Sent when the browser tab is hidden/shown, so the server can stop polling for nobody's eyes.
-	| { type: 'visibility'; visible: boolean };
+	| { type: 'visibility'; visible: boolean }
+	// Start/stop sharing a webcam to the other viewers in this area, and relay signaling to one peer.
+	| { type: 'rtc-broadcast'; on: boolean }
+	| { type: 'rtc-signal'; to: string; data: RtcSignal };
 
 export const ACTION_STATUS: Record<AlertAction, AlertStatus> = {
 	track: 'tracking',

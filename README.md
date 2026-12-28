@@ -28,7 +28,7 @@ A real-time **airspace-awareness dashboard**, built as a proof-of-concept. It sh
 | Mapbox | **Mapbox GL JS** *(optional, not used by default)* | MapLibre began as a copy of Mapbox GL JS v1, so the code is nearly identical. Mapbox needs an account and an access token. | Proprietary, free tier |
 | Geospatial math | **Turf.js** | Point-in-polygon test for the watch zone | MIT, free |
 | 3D globe | **CesiumJS** | Lazy-loaded 3D view (toggle "3D GLOBE"): aircraft and drones at true altitude with drop lines, the zone as an extruded 3D volume, 2-minute trails, smooth motion between updates, and a chase camera. Uses OpenStreetMap tiles on a flat globe by default; real terrain with an optional free Cesium ion token. | Apache 2.0, free. Terrain needs a free ion token. |
-| Video | **hls.js** (HLS camera feed), and the browser's **WebRTC** API *(planned)* | Selecting a track opens a "camera" in the Camera panel: a sample clip of real aerial footage, converted to HLS (360p and 720p) and played with hls.js (native playback in Safari), with a HUD showing the track's live altitude, heading and speed. Next: a webcam-to-tab WebRTC demo | Apache 2.0 / built into browsers, free |
+| Video | **hls.js** (HLS camera feed), and the browser's **WebRTC** API | Selecting a track opens a "camera" in the Camera panel: a sample clip of real aerial footage, converted to HLS (360p and 720p) and played with hls.js (native playback in Safari), with a HUD showing the track's live altitude, heading and speed. The **WEBCAM** switch in the Camera panel is a WebRTC demo: one viewer shares their webcam and the other viewers of the same area watch it, peer to peer (the video never goes through our server; the WebSocket only relays the setup messages, and Google's public STUN server helps browsers find each other) | Apache 2.0 / built into browsers, free |
 | Real-time transport | **WebSockets** | The server pushes snapshots and alerts; clients send operator actions | Free |
 | Hosting and relay | **Cloudflare Workers**, static assets and a **Durable Object** | One Worker serves the built site and the `/ws` endpoint. One Durable Object per watch area polls the data feed, detects zone entries, stores alerts and broadcasts to every viewer. | Free tier |
 | Fonts | **Press Start 2P** (pixel font), **Geist** | Arcade titles and numbers; Geist for readable body text | OFL, free |
@@ -104,6 +104,8 @@ VITE_CESIUM_ION_TOKEN=your-token-here
 
 Restart `npm run dev` afterwards. The token ends up in the built JavaScript, so use a token restricted to your site if you deploy publicly.
 
+**Trying the webcam demo.** Open the app in two tabs (or two browsers) on the same area. In one, open the Camera panel, switch to **WEBCAM** and press **SHARE MY WEBCAM** (the browser asks for camera permission; it needs `localhost` or https). In the other, switch to **WEBCAM** and the video appears. The viewers of each area see only that area's webcam. Video only, no microphone. If two machines on different networks can't connect, a strict firewall is blocking peer-to-peer and a TURN relay would be needed (not included).
+
 **Optional: a different camera stream.** The Camera panel plays the sample clip in `static/camera/` (made with ffmpeg; the command is in `static/camera/CREDITS.txt`). To use your own `.m3u8` URL (it must allow cross-origin requests), set `VITE_HLS_URL=https://example.com/stream.m3u8` in `.env.local`.
 
 `npm run dev` starts two processes together:
@@ -148,7 +150,7 @@ The Durable Object uses SQLite-backed storage (`new_sqlite_classes` in `wrangler
 - [x] Pick another watch area (presets or click the map), shareable by link
 - [x] CesiumJS 3D view: true altitude, a 3D zone volume, trails, a chase camera
 - [x] HLS "camera feed" with hls.js in the Camera panel (a looping sample clip of real aerial footage, labelled SAMPLE FEED; it isn't a real aircraft camera)
-- [ ] WebRTC webcam-to-tab demo
+- [x] WebRTC webcam-to-tab demo (Camera panel, WEBCAM switch)
 - [ ] Record and replay for demos when real traffic is quiet
 - [ ] Public deployment on Cloudflare
 

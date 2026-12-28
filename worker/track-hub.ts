@@ -40,6 +40,13 @@ interface AdsbAircraft {
  * calling webSocketMessage / webSocketClose / alarm. Therefore anything in `this` may be lost
  * between events, and durable state must live in ctx.storage.
  */
+/** Small per-socket record that survives hibernation (serializeAttachment). */
+interface SocketInfo {
+	hidden: boolean;
+	id: string;
+	broadcasting: boolean;
+}
+
 export class TrackHub extends DurableObject {
 	private alerts: Alert[] = [];
 	private inZone = new Set<string>();
@@ -74,9 +81,11 @@ export class TrackHub extends DurableObject {
 		const [client, server] = Object.values(pair);
 		this.ctx.acceptWebSocket(server);
 		// Per-socket flag that survives hibernation: a tab that connects while hidden says so in the URL.
-		server.serializeAttachment({ hidden: new URL(request.url).searchParams.get('hidden') === '1' });
+		// `id` identifies this socket to the others (WebRTC signaling); `broadcasting` = it is sharing a webcam.
+		const peerId = crypto.randomUUID();
+		server.serializeAttachment({ hidden: new URL(request.url).searchParams.get('hidden') === '1', id: peerId, broadcasting: false });
 
-		this.send(server, { type: 'init', alerts: this.alerts, snapshot: this.snapshot });
+		this.send(server, { type: 'init', alerts: this.alerts, snapshot: this.snapshot, peerId, broadcasterId: this.broadcasterId() });
 		await this.ensureAlarm();
 		return new Response(null, { status: 101, webSocket: client });
 	}
@@ -91,8 +100,21 @@ export class TrackHub extends DurableObject {
 		}
 		// A tab was hidden/shown. Poll only while at least one viewer can actually see the page.
 		if (msg?.type === 'visibility') {
-			ws.serializeAttachment({ hidden: !msg.visible });
+			ws.serializeAttachment({ ...ws.deserializeAttachment(), hidden: !msg.visible });
 			if (msg.visible) await this.ensureAlarm();
+			return;
+		}
+		// WebRTC webcam demo: the hub only keeps track of who is broadcasting and forwards signaling.
+		if (msg?.type === 'rtc-broadcast') {
+			const me = ws.deserializeAttachment() as SocketInfo;
+			ws.serializeAttachment({ ...me, broadcasting: !!msg.on });
+			this.broadcast({ type: 'rtc-broadcaster', id: this.broadcasterId() });
+			return;
+		}
+		if (msg?.type === 'rtc-signal') {
+			const from = (ws.deserializeAttachment() as SocketInfo).id;
+			const target = this.ctx.getWebSockets().find((w) => (w.deserializeAttachment() as SocketInfo | null)?.id === msg.to);
+			if (target && from) this.send(target, { type: 'rtc-signal', from, data: msg.data });
 			return;
 		}
 		if (msg?.type !== 'action' || !(msg.action in ACTION_STATUS)) return;
@@ -106,7 +128,20 @@ export class TrackHub extends DurableObject {
 	}
 
 	async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
+		const wasBroadcasting = (ws.deserializeAttachment() as SocketInfo | null)?.broadcasting;
 		ws.close(code, reason);
+		// The webcam owner left: tell everyone else (the closing socket is excluded, it is no longer open).
+		if (wasBroadcasting) this.broadcast({ type: 'rtc-broadcaster', id: this.broadcasterId(ws) });
+	}
+
+	/** The id of the socket that is sharing a webcam (the first one, if several), or null. `except` = a closing socket. */
+	private broadcasterId(except?: WebSocket): string | null {
+		for (const w of this.ctx.getWebSockets()) {
+			if (w === except) continue;
+			const info = w.deserializeAttachment() as SocketInfo | null;
+			if (info?.broadcasting) return info.id;
+		}
+		return null;
 	}
 
 	async alarm(): Promise<void> {
