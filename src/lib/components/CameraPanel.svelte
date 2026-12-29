@@ -2,6 +2,8 @@
 	import type Hls from 'hls.js';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
 	import VolumeX from '@lucide/svelte/icons/volume-x';
+	import { untrack } from 'svelte';
+	import { rtc } from '#lib/state/rtc.svelte.js';
 	import { selection } from '#lib/state/selection.svelte.js';
 	import { tracks } from '#lib/state/tracks.svelte.js';
 
@@ -78,6 +80,30 @@
 		};
 	});
 
+	// --- WEBCAM source (WebRTC): see state/rtc.svelte.ts ---
+	let webcamVideo = $state<HTMLVideoElement>();
+	// Show the stream (our own camera, or the remote one) in the <video>.
+	$effect(() => {
+		if (webcamVideo) webcamVideo.srcObject = rtc.stream;
+	});
+	// While the WEBCAM tab is open (and we are not the one sharing), ask the broadcaster for its video.
+	$effect(() => {
+		if (rtc.source !== 'webcam') return;
+		untrack(() => rtc.startWatching());
+		return () => rtc.stopWatching();
+	});
+	const webcamLabel = $derived(
+		rtc.error
+			? rtc.error
+			: rtc.isMine
+				? 'SHARING YOUR CAMERA'
+				: rtc.state === 'connecting'
+					? 'CONNECTING…'
+					: rtc.remoteAvailable
+						? 'CONNECTING…'
+						: 'NO WEBCAM IS BEING SHARED'
+	);
+
 	const hud = $derived(
 		track
 			? `ALT ${track.altFt === null ? 'GND' : Math.round(track.altFt) + ' FT'}  HDG ${track.heading === null ? '?' : Math.round(track.heading) + '°'}  GS ${track.speedKt === null ? '?' : Math.round(track.speedKt) + ' KT'}`
@@ -86,10 +112,51 @@
 </script>
 
 <section class="flex h-full min-h-0 flex-col bg-background">
-	<h2 class="panel-head border-b-2 border-arcade-blue px-3 py-1.5 font-arcade text-[10px] uppercase text-arcade-lavender">Camera</h2>
+	<div class="panel-head flex items-center justify-between gap-2 border-b-2 border-arcade-blue px-3 py-1.5">
+		<h2 class="font-arcade text-[10px] uppercase text-arcade-lavender">Camera</h2>
+		<!-- Source switch: the sample HLS clip (needs a selected track) or the live WebRTC webcam. -->
+		<div class="flex border-2 border-primary font-arcade text-[7px]" role="group" aria-label="Camera source">
+			{#each [['sample', 'SAMPLE'], ['webcam', 'WEBCAM']] as [id, label] (id)}
+				<button
+					type="button"
+					aria-pressed={rtc.source === id}
+					class="px-1.5 py-1 {rtc.source === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'}"
+					onclick={() => (rtc.source = id as 'sample' | 'webcam')}>{label}</button
+				>
+			{/each}
+		</div>
+	</div>
 
 	<div class="relative flex min-h-0 flex-1 items-center justify-center bg-black">
-		{#if track}
+		{#if rtc.source === 'webcam'}
+			<div class="relative aspect-video max-h-full w-full max-w-full">
+				{#if rtc.stream}
+					<!-- Your own preview is mirrored like a mirror; the remote stream is shown as sent. -->
+					<video bind:this={webcamVideo} class="size-full object-contain {rtc.isMine ? '-scale-x-100' : ''}" autoplay playsinline muted></video>
+					<div class="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_2px,rgba(0,0,0,0.15)_3px)]"></div>
+					<div class="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-black/60 px-1.5 py-1 font-arcade text-[7px] text-arcade-white">
+						<span class="flex items-center gap-1"><span class="size-1.5 animate-pulse rounded-full bg-red-500"></span>{track ? `CAM-${track.callsign}` : 'WEBCAM'}</span>
+						<span class="text-arcade-yellow">{rtc.isMine ? 'YOU ARE SHARING' : 'LIVE WEBCAM'}</span>
+					</div>
+					{#if track}
+						<div class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/60 px-1.5 py-1 font-arcade text-[7px] text-arcade-green">{hud}</div>
+					{/if}
+					{#if rtc.isMine}
+						<button type="button" class="absolute right-1 bottom-6 border-2 border-primary bg-black px-1.5 py-1 font-arcade text-[7px] hover:bg-accent" onclick={() => rtc.stopBroadcast()}>STOP</button>
+					{/if}
+				{:else}
+					<div class="flex size-full flex-col items-center justify-center gap-2 p-2 text-center">
+						<span class="font-arcade text-[8px] leading-4 {rtc.error ? 'text-arcade-magenta' : 'text-arcade-lavender'}">{webcamLabel}</span>
+						{#if !rtc.remoteAvailable}
+							<button type="button" class="border-2 border-primary px-2 py-1 font-arcade text-[8px] hover:bg-accent" onclick={() => rtc.startBroadcast()}>
+								{rtc.state === 'starting' ? 'STARTING…' : 'SHARE MY WEBCAM'}
+							</button>
+							<span class="text-[9px] text-muted-foreground">Other viewers of this area will see it.</span>
+						{/if}
+					</div>
+				{/if}
+			</div>
+		{:else if track}
 			<div class="relative aspect-video max-h-full w-full max-w-full">
 				<!-- muted + playsinline are required for autoplay; loop because the sample stream is a short movie. -->
 				<video

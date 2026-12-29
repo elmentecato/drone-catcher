@@ -2,6 +2,7 @@ import { toast } from 'svelte-sonner';
 import type { Alert, AlertAction, ServerMessage } from '#lib/shared/types.js';
 import { alerts } from './alerts.svelte';
 import { connection } from './connection.svelte';
+import { rtc } from './rtc.svelte';
 import { localLog } from './eventlog.svelte';
 import { selection } from './selection.svelte';
 import { tracks } from './tracks.svelte';
@@ -10,6 +11,9 @@ import { tracks } from './tracks.svelte';
 function handle(msg: ServerMessage) {
 	switch (msg.type) {
 		case 'init':
+			// A (re)connection gets a new peer id, so any webcam session from the old socket is gone.
+			rtc.reset();
+			rtc.onInit(msg.peerId, msg.broadcasterId);
 			alerts.setAll(msg.alerts);
 			if (msg.snapshot) tracks.apply(msg.snapshot);
 			break;
@@ -24,6 +28,12 @@ function handle(msg: ServerMessage) {
 			break;
 		case 'alert-update':
 			alerts.update(msg.alert);
+			break;
+		case 'rtc-broadcaster':
+			rtc.onBroadcaster(msg.id);
+			break;
+		case 'rtc-signal':
+			void rtc.onSignal(msg.from, msg.data);
 			break;
 	}
 }
