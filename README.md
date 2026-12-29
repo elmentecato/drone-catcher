@@ -1,5 +1,7 @@
 # SkyWatch
 
+**Live demo: https://drone-catcher.drone-catcher.workers.dev** (runs on Cloudflare's free tier; if it ever shows SIMULATED, the free data feed's daily limit was reached)
+
 A real-time **airspace-awareness dashboard**, built as a proof-of-concept. It shows live aircraft around Salt Lake City and simulated drones on a retro-arcade-styled map (I shamelessly borrowed the look and feel from Defender, the arcade game). When an airborne track enters a watch zone, it raises an alert that an operator can **Track**, **Acknowledge**, **Log**, **Dismiss** or **Flag for review**. Every connected viewer sees the same alerts and actions in real time.
 
 > **This is a simulation.** Aircraft positions come from public ADS-B broadcasts (the same data flight-tracking websites show). The drones are simulated. The app only *displays and logs* information. It doesn't control or affect any aircraft.
